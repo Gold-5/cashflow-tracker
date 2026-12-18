@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import { createClient } from '@libsql/client';
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS users (
@@ -73,13 +73,96 @@ CREATE INDEX IF NOT EXISTS idx_debt_payments_debt ON debt_payments(debt_id);
 CREATE INDEX IF NOT EXISTS idx_debt_payments_user ON debt_payments(user_id);
 `;
 
-export function openDb(filename) {
-  if (filename !== ':memory:') {
-    fs.mkdirSync(path.dirname(path.resolve(filename)), { recursive: true });
+const REMOTE_URL = /^(libsql|https?|wss?):/i;
+
+function resolveLocalUrl(input) {
+  if (input === ':memory:' || input === 'file::memory:') return input;
+  let filePath = input.startsWith('file:') ? input.slice('file:'.length) : input;
+  if (filePath === ':memory:') return ':memory:';
+  const absolute = path.resolve(filePath);
+  fs.mkdirSync(path.dirname(absolute), { recursive: true });
+  return `file:${absolute.replace(/\\/g, '/')}`;
+}
+
+function wrapExecutor(executor) {
+  return {
+    async get(sql, args = []) {
+      const result = await executor.execute({ sql, args });
+      return result.rows.length > 0 ? { ...result.rows[0] } : undefined;
+    },
+    async all(sql, args = []) {
+      const result = await executor.execute({ sql, args });
+      return result.rows.map((row) => ({ ...row }));
+    },
+    async run(sql, args = []) {
+      const result = await executor.execute({ sql, args });
+      return {
+        changes: Number(result.rowsAffected ?? 0),
+        lastInsertRowid: result.lastInsertRowid === undefined || result.lastInsertRowid === null ? 0 : Number(result.lastInsertRowid),
+      };
+    },
+  };
+}
+
+/**
+ * Открывает базу данных через libSQL-клиент.
+ *
+ * Поддерживаются:
+ *  - удалённая Turso: `{ url: 'libsql://...', authToken: '...' }` (или https://...);
+ *  - локальный файл: `'data/cashflow.sqlite'` / `'file:...'`;
+ *  - база в памяти: `':memory:'` (используется в тестах).
+ *
+ * Возвращает объект с async-методами get/all/run, транзакциями и close().
+ */
+export async function openDb(config = {}) {
+  const isString = typeof config === 'string';
+  const rawUrl = isString ? config : config?.url;
+  const authToken = isString ? undefined : config?.authToken;
+  if (!rawUrl || typeof rawUrl !== 'string') {
+    throw new Error('Не задан адрес базы данных: укажите TURSO_DATABASE_URL или DB_PATH');
   }
-  const db = new DatabaseSync(filename);
-  db.exec('PRAGMA foreign_keys = ON;');
-  if (filename !== ':memory:') db.exec('PRAGMA journal_mode = WAL;');
-  db.exec(SCHEMA);
-  return db;
+
+  const remote = REMOTE_URL.test(rawUrl);
+  const url = remote ? rawUrl : resolveLocalUrl(rawUrl);
+  const client = createClient({ url, ...(authToken ? { authToken } : {}) });
+
+  try {
+    // Внешние ключи важны для каскадного удаления; некоторые SQLite-совместимые сервисы игнорируют PRAGMA.
+    await client.execute('PRAGMA foreign_keys = ON');
+  } catch {
+    // Продолжаем: Turso/libSQL включает поддержку внешних ключей на стороне сервиса.
+  }
+  await client.executeMultiple(SCHEMA);
+
+  return {
+    ...wrapExecutor(client),
+    async transaction(fn) {
+      const tx = await client.transaction('write');
+      try {
+        const result = await fn(wrapExecutor(tx));
+        await tx.commit();
+        return result;
+      } catch (error) {
+        try {
+          await tx.rollback();
+        } catch {
+          // Исходная ошибка важнее ошибки отката.
+        }
+        throw error;
+      } finally {
+        try {
+          tx.close();
+        } catch {
+          // Транзакция уже закрыта.
+        }
+      }
+    },
+    async close() {
+      try {
+        await client.close();
+      } catch {
+        // Клиент уже закрыт.
+      }
+    },
+  };
 }

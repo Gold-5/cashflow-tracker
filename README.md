@@ -41,7 +41,7 @@
 
 ## Быстрый старт
 
-Требуется **Node.js 22.13+** (используется встроенный модуль `node:sqlite`).
+Требуется **Node.js 22.13+**. Локально приложение хранит данные в файле SQLite через libSQL-клиент `@libsql/client`, а в облаке (Vercel) — в базе Turso.
 
 ```bash
 npm install
@@ -56,7 +56,7 @@ npm start
 - Email: `demo@cashflow-tracker.ru`
 - Пароль: `demo1234`
 
-На странице входа также есть кнопка **«Открыть демо-кабинет»**. Чтобы отключить демо-режим (например, на публичном сайте), запустите сервер с `DEMO_MODE=0`: кнопка исчезнет, `/api/auth/demo` вернёт `403`, демо-аккаунт не будет создан. Проверить состояние сервера можно через `GET /api/health`.
+На странице входа также есть кнопка **«Открыть демо-кабинет»**. На Vercel демо-режим по умолчанию выключен; локально его можно отключить через `DEMO_MODE=0`: кнопка исчезнет, `/api/auth/demo` вернёт `403`, демо-аккаунт не будет создан. Проверить состояние сервера можно через `GET /api/health`.
 
 ### Режим разработки
 
@@ -69,33 +69,53 @@ npm run dev
 
 ## Деплой
 
-Приложению нужны Express-сервер и постоянный диск для SQLite, поэтому статический хостинг (Vercel с пресетом Vite, GitHub Pages) не подойдёт. В репозитории подготовлены два рабочих варианта:
+### Бесплатно: Vercel Hobby + Turso (рекомендуется)
 
-- **Render + постоянный диск (рекомендуется для старта).** Файл [`render.yaml`](render.yaml) создаёт Web Service, диск 1 ГБ в `/var/data`, health-check `/api/health` и отключает демо-режим. В Render Dashboard выбери **New + → Blueprint** и репозиторий `Gold-5/cashflow-tracker`.
-- **VPS + Docker Compose + Caddy.** Файлы [`Dockerfile`](Dockerfile), [`docker-compose.yml`](docker-compose.yml), [`Caddyfile`](Caddyfile), [`.env.example`](.env.example) и скрипт бэкапа `scripts/backup-db.mjs`. Caddy автоматически выпускает HTTPS-сертификат, база хранится в volume `cashflow_data`, бэкап создаётся командой `docker compose exec app npm run backup`.
+В репозитории уже всё готово для бесплатного облачного деплоя:
 
-Подробные пошаговые инструкции, резервное копирование и восстановление — в **[DEPLOY.md](DEPLOY.md)**.
+- `api/index.js` — Express-сервер как единая Vercel Function для всех `/api/*`;
+- `vercel.json` — сборка Vite, маршрутизация API и SPA-rewrites для прямых заходов на `/operations`, `/debts` и т. д.;
+- `server/db.js` — асинхронный слой на `@libsql/client`: на Vercel он работает с облачной базой **Turso**, а локально — с файлом SQLite.
+
+Кратко:
+
+1. Создай бесплатную базу в [Turso](https://turso.tech/) и получи `TURSO_DATABASE_URL` (`libsql://...`) и `TURSO_AUTH_TOKEN`.
+2. В Vercel импортируй репозиторий `Gold-5/cashflow-tracker` (Framework Preset: Vite, Root Directory: `./`).
+3. Добавь переменные окружения `TURSO_DATABASE_URL` и `TURSO_AUTH_TOKEN` (при желании `DEMO_MODE=0`; на Vercel демо и так выключено без `DEMO_MODE=1`).
+4. Нажми **Deploy** и проверь `https://<проект>.vercel.app/api/health`.
+
+Таблицы в Turso создаются автоматически при первом запросе. Данные и сессии сохраняются между деплоями и холодными стартами. Пошаговая инструкция, частые вопросы и чек-лист — в **[DEPLOY.md](DEPLOY.md)**.
+
+### Платные альтернативы (локальный файл SQLite)
+
+- **Render + постоянный диск.** Файл [`render.yaml`](render.yaml) создаёт Web Service, диск 1 ГБ в `/var/data`, health-check `/api/health` и отключает демо-режим. Постоянный диск на Render платный.
+- **VPS + Docker Compose + Caddy.** Файлы [`Dockerfile`](Dockerfile), [`docker-compose.yml`](docker-compose.yml), [`Caddyfile`](Caddyfile), [`.env.example`](.env.example) и скрипт бэкапа `scripts/backup-db.mjs`. Caddy автоматически выпускает HTTPS-сертификат, база хранится в volume `cashflow_data`.
+
+Оба варианта также описаны в [DEPLOY.md](DEPLOY.md).
 
 ## Хранение данных
 
-- База SQLite: `data/cashflow.sqlite` (создаётся автоматически, переживает перезапуски сервера).
+- **Локально / Docker / VPS:** база SQLite лежит в `data/cashflow.sqlite` (создаётся автоматически, переживает перезапуски сервера).
+- **Vercel:** данные хранятся в облачной базе Turso; подключение задаётся переменными `TURSO_DATABASE_URL` и `TURSO_AUTH_TOKEN`. Если задать эти переменные локально, сервер тоже будет использовать Turso.
 - Сессии, счета, операции и долги хранятся в базе; cookie сессии действует 30 дней.
-- Чтобы начать с чистого листа, остановите сервер и удалите папку `data/` — при следующем запуске база создастся заново (и демо-аккаунт, если демо-режим включён).
-- Резервная копия без остановки сервера: `npm run backup` (файл появится в `data/backups/`; путь можно изменить через `BACKUP_DIR`, срок хранения — через `BACKUP_KEEP_DAYS`).
+- Чтобы локально начать с чистого листа, остановите сервер и удалите папку `data/` — при следующем запуске база создастся заново (и демо-аккаунт, если демо-режим включён).
+- Резервная копия локального файла без остановки сервера: `npm run backup` (файл появится в `data/backups/`; путь можно изменить через `BACKUP_DIR`, срок хранения — через `BACKUP_KEEP_DAYS`). Для Turso используйте резервное копирование средствами Turso.
 
 ### Переменные окружения
 
 | Переменная | По умолчанию | Назначение |
 | --- | --- | --- |
-| `PORT` | `3001` | Порт сервера |
+| `TURSO_DATABASE_URL` | — | URL базы Turso (`libsql://...`). Обязателен на Vercel; локально опционален |
+| `TURSO_AUTH_TOKEN` | — | Токен доступа к Turso |
+| `PORT` | `3001` | Порт сервера (локально, Docker, Render, VPS) |
 | `HOST` | `0.0.0.0` | Интерфейс прослушивания |
-| `DB_PATH` | `data/cashflow.sqlite` | Путь к файлу SQLite |
-| `COOKIE_SECURE` | выкл. | `1` — ставить cookie только для HTTPS (включите за HTTPS-прокси) |
-| `TRUST_PROXY` | выкл. | `1` — доверять `X-Forwarded-*` от Render/Caddy |
-| `DEMO_MODE` | вкл. | `0` — полностью отключить демо-режим: кнопка скрыта, `/api/auth/demo` возвращает `403`, демо-аккаунт не создаётся. Для публичного сайта рекомендуется `0` |
+| `DB_PATH` | `data/cashflow.sqlite` | Путь к локальному файлу SQLite, если Turso не используется |
+| `COOKIE_SECURE` | выкл. (на Vercel — вкл.) | `1` — ставить cookie только для HTTPS (включите за HTTPS-прокси) |
+| `TRUST_PROXY` | выкл. (на Vercel — вкл.) | `1` — доверять `X-Forwarded-*` от Render/Caddy |
+| `DEMO_MODE` | локально вкл.; на Vercel выкл. | `0` — полностью отключить демо-режим: кнопка скрыта, `/api/auth/demo` возвращает `403`, демо-аккаунт не создаётся. На Vercel включается только явным `DEMO_MODE=1` |
 | `SEED_DEMO` | вкл. | `0` — не создавать демо-аккаунт заранее (если `DEMO_MODE` включён, он появится при нажатии кнопки демо-входа) |
 | `DEMO_EMAIL`, `DEMO_PASSWORD` | см. выше | Переопределить демо-учётные данные при первом создании |
-| `BACKUP_DIR`, `BACKUP_KEEP_DAYS` | `data/backups`, `0` | Куда и сколько дней хранить резервные копии, созданные `npm run backup` |
+| `BACKUP_DIR`, `BACKUP_KEEP_DAYS` | `data/backups`, `0` | Куда и сколько дней хранить резервные копии локального файла, созданные `npm run backup` |
 
 ## Тесты
 
@@ -111,9 +131,11 @@ E2E-проверки включают: вход в демо-кабинет, со
 ## Структура проекта
 
 ```text
-server/            Express API, SQLite-схема, аутентификация, демо-данные
-  app.js           Маршруты API и валидация
-  db.js            Схема базы (node:sqlite)
+api/index.js       Vercel Function: Express-приложение для всех запросов /api/*
+vercel.json        Настройки Vercel: сборка Vite, rewrites для API и SPA
+server/            Express API, слой БД, аутентификация, демо-данные
+  app.js           Маршруты API и валидация (async)
+  db.js            libSQL-клиент: Turso в облаке или локальный файл SQLite
   auth.js          scrypt-хэширование паролей и сессии
   seed.js          Демо-аккаунт с беспроцентными долгами
   utils.js         Валидация, форматирование, транзакции
@@ -135,14 +157,14 @@ data/              SQLite-база (создаётся во время рабо�
 ## Технологии
 
 - **Frontend:** React 19, React Router 7, Vite 8, Recharts, lucide-react, Manrope + Unbounded (локальные шрифты через `@fontsource-variable`).
-- **Backend:** Node.js 22, Express 5, встроенный `node:sqlite`, `cookie-parser`, `crypto.scrypt`.
+- **Backend:** Node.js 22, Express 5, `@libsql/client` (Turso/libSQL; локально — файл SQLite), `cookie-parser`, `crypto.scrypt`. На Vercel API работает как единая Serverless Function (`api/index.js`).
 - **Безопасность:** `HttpOnly`/`SameSite=Lax` cookie, проверка `Origin` для изменяющих запросов, ограничение попыток входа, экранирование SQL-параметров, проверка принадлежности всех записей пользователю, CSP и защитные заголовки в production.
 - **Тесты:** `node:test` + `playwright-core`.
 
 ## Замечания для развёртывания
 
-- Готовые варианты деплоя: **Render + постоянный диск** (`render.yaml`) или **VPS + Docker Compose + Caddy**. Оба описаны в [DEPLOY.md](DEPLOY.md).
-- Для публичного доступа обязательно используйте HTTPS, `COOKIE_SECURE=1`, `TRUST_PROXY=1` и `DEMO_MODE=0`.
-- Регулярно делайте резервные копии: `npm run backup` (локально/на VPS) или `docker compose exec app npm run backup` (в Docker). Восстановление описано в [DEPLOY.md](DEPLOY.md).
+- **Бесплатный деплой:** Vercel Hobby + Turso — см. [DEPLOY.md](DEPLOY.md). Для публичного сайта держите `DEMO_MODE=0` (на Vercel демо выключено по умолчанию) и не коммитьте `TURSO_AUTH_TOKEN`.
+- **Альтернативы с локальным файлом SQLite:** Render + постоянный диск (`render.yaml`) или VPS + Docker Compose + Caddy — тоже описаны в [DEPLOY.md](DEPLOY.md); там нужны `COOKIE_SECURE=1`, `TRUST_PROXY=1`, `DEMO_MODE=0`.
+- Регулярно делайте резервные копии: локальный файл — `npm run backup` / `docker compose exec app npm run backup`; Turso — средствами Turso. Восстановление локального файла описано в [DEPLOY.md](DEPLOY.md).
 - Не подключайте MS SQL Server ради этого приложения: SQLite полностью достаточен, а SSMS — лишь инструмент управления SQL Server, а не хостинг. При необходимости администрировать базу используйте DBeaver или DB Browser for SQLite.
 - Приложение не является банковским сервисом и не даёт религиозных заключений (фетв): оно просто не хранит и не рассчитывает проценты по долгам. Для сложных случаев (например, спорных рассрочек) сверяйтесь со специалистом.

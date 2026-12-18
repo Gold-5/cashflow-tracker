@@ -2,6 +2,7 @@ node_modules
 dist
 data
 screenshots
+.vercel
 .git
 .gitignore
 .env
@@ -13,3 +14,5 @@ DEPLOY.md
 README.md
 render.yaml
 docker-compose.yml
+vercel.json
+api

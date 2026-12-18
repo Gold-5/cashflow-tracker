@@ -41,23 +41,23 @@ export function hashToken(token) {
   return crypto.createHash('sha256').update(token).digest('hex');
 }
 
-export function createSession(db, userId) {
+export async function createSession(db, userId) {
   const token = crypto.randomBytes(32).toString('base64url');
   const tokenHash = hashToken(token);
   const now = new Date();
   const expiresAt = new Date(now.getTime() + SESSION_TTL_MS);
-  db.prepare('DELETE FROM sessions WHERE expires_at <= ?').run(now.toISOString());
-  db.prepare('INSERT INTO sessions (token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)').run(
+  await db.run('DELETE FROM sessions WHERE expires_at <= ?', [now.toISOString()]);
+  await db.run('INSERT INTO sessions (token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)', [
     tokenHash,
     userId,
     expiresAt.toISOString(),
     now.toISOString(),
-  );
+  ]);
   return { token, tokenHash, expiresAt };
 }
 
-export function destroySession(db, tokenHash) {
-  db.prepare('DELETE FROM sessions WHERE token_hash = ?').run(tokenHash);
+export async function destroySession(db, tokenHash) {
+  await db.run('DELETE FROM sessions WHERE token_hash = ?', [tokenHash]);
 }
 
 export function sessionCookieOptions(secure) {

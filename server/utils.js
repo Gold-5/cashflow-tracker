@@ -185,18 +185,6 @@ export function mapDebt(row, payments = []) {
   };
 }
 
-export function withTransaction(db, fn) {
-  db.exec('BEGIN IMMEDIATE');
-  try {
-    const result = fn();
-    db.exec('COMMIT');
-    return result;
-  } catch (error) {
-    try {
-      db.exec('ROLLBACK');
-    } catch {
-      // Исходная ошибка важнее ошибки отката.
-    }
-    throw error;
-  }
+export async function withTransaction(db, fn) {
+  return db.transaction(fn);
 }

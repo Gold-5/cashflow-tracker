@@ -58,7 +58,7 @@ describe('Аутентификация и сессии', () => {
     assert.equal(login.data.user.name, 'Анна');
     assert.equal((await client.get('/api/auth/me')).status, 200);
 
-    const row = ctx.db.prepare('SELECT password_hash FROM users WHERE email = ?').get('anna@example.com');
+    const row = await ctx.db.get('SELECT password_hash FROM users WHERE email = ?', ['anna@example.com']);
     assert.match(row.password_hash, /^scrypt\$/);
     assert.ok(!row.password_hash.includes('password123'));
   });
@@ -121,8 +121,8 @@ describe('Аутентификация и сессии', () => {
     assert.equal(analytics.data.series.length, 12);
 
     // Повторный вызов seedDemo не создаёт дублей.
-    assert.equal(seedDemo(ctx.db), false);
-    assert.equal(ctx.db.prepare('SELECT COUNT(*) AS count FROM users WHERE email = ?').get(DEMO_EMAIL).count, 1);
+    assert.equal(await seedDemo(ctx.db), false);
+    assert.equal((await ctx.db.get('SELECT COUNT(*) AS count FROM users WHERE email = ?', [DEMO_EMAIL])).count, 1);
 
     // Демо-пароль подходит и для обычного входа.
     const login = await makeClient(ctx.baseUrl).post('/api/auth/login', { email: DEMO_EMAIL, password: DEMO_PASSWORD });
@@ -153,8 +153,8 @@ describe('Аутентификация и сессии', () => {
     const demo = await publicClient.post('/api/auth/demo', {});
     assert.equal(demo.status, 403);
     assert.match(demo.data.message, /Демо-режим отключён/);
-    assert.equal(ctx.db.prepare('SELECT COUNT(*) AS count FROM users').get().count, 0);
-    assert.equal(ctx.db.prepare('SELECT COUNT(*) AS count FROM sessions').get().count, 0);
+    assert.equal((await ctx.db.get('SELECT COUNT(*) AS count FROM users')).count, 0);
+    assert.equal((await ctx.db.get('SELECT COUNT(*) AS count FROM sessions')).count, 0);
 
     // Обычная регистрация и вход при этом работают.
     const registered = await publicClient.post('/api/auth/register', {

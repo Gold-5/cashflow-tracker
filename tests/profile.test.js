@@ -114,12 +114,12 @@ describe('Настройки, безопасность и удаление ак�
     assert.equal((await client.get('/api/auth/me')).status, 401);
     assert.equal((await client.post('/api/auth/login', { email: 'anna@example.com', password: 'password123' })).status, 401);
 
-    const countFor = (table) => ctx.db.prepare(`SELECT COUNT(*) AS count FROM ${table} WHERE user_id = ?`).get(user.id).count;
-    assert.equal(countFor('accounts'), 0);
-    assert.equal(countFor('transactions'), 0);
-    assert.equal(countFor('debts'), 0);
-    assert.equal(countFor('debt_payments'), 0);
-    assert.equal(countFor('sessions'), 0);
+    const countFor = async (table) => (await ctx.db.get(`SELECT COUNT(*) AS count FROM ${table} WHERE user_id = ?`, [user.id])).count;
+    assert.equal(await countFor('accounts'), 0);
+    assert.equal(await countFor('transactions'), 0);
+    assert.equal(await countFor('debts'), 0);
+    assert.equal(await countFor('debt_payments'), 0);
+    assert.equal(await countFor('sessions'), 0);
 
     // Данные другого пользователя не затронуты.
     const borisSession = await other.get('/api/auth/me');

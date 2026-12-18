@@ -3,7 +3,7 @@ import { openDb } from '../server/db.js';
 import { createApp } from '../server/app.js';
 
 export async function startTestServer(options = {}) {
-  const db = openDb(':memory:');
+  const db = await openDb(':memory:');
   const app = createApp(db, { rateLimit: false, csp: false, ...options });
   const server = await new Promise((resolve) => {
     const instance = app.listen(0, '127.0.0.1', () => resolve(instance));
@@ -14,7 +14,7 @@ export async function startTestServer(options = {}) {
     baseUrl: `http://127.0.0.1:${server.address().port}`,
     async close() {
       await new Promise((resolve) => context.server.close(resolve));
-      context.db.close();
+      await context.db.close();
     },
   };
   return context;

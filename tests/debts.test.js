@@ -113,7 +113,7 @@ describe('Долги и платежи', () => {
     // Удаление долга удаляет и его платежи.
     assert.equal((await client.del(`/api/debts/${debt.id}`)).status, 200);
     assert.equal((await client.get('/api/debts')).data.debts.length, 0);
-    assert.equal(ctx.db.prepare('SELECT COUNT(*) AS count FROM debt_payments').get().count, 0);
+    assert.equal((await ctx.db.get('SELECT COUNT(*) AS count FROM debt_payments')).count, 0);
   });
 
   test('валидация долгов и платежей', async () => {
@@ -140,7 +140,7 @@ describe('Долги и платежи', () => {
     assert.equal('rate' in debt, false);
     assert.equal('percent' in debt, false);
     assert.equal(debt.dueDate, null);
-    assert.equal(ctx.db.prepare("SELECT COUNT(*) AS count FROM pragma_table_info('debts') WHERE name LIKE '%interest%' OR name LIKE '%rate%'").get().count, 0);
+    assert.equal((await ctx.db.get("SELECT COUNT(*) AS count FROM pragma_table_info('debts') WHERE name LIKE '%interest%' OR name LIKE '%rate%'")).count, 0);
     const cases = [
       [{ amount: 0 }, /больше нуля/],
       [{ amount: -100 }, /отрицательн/],

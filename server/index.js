@@ -16,11 +16,18 @@ const demoEnabled = process.env.DEMO_MODE !== '0';
 const demoEmail = (process.env.DEMO_EMAIL || DEMO_EMAIL).toLowerCase();
 const demoPassword = process.env.DEMO_PASSWORD || DEMO_PASSWORD;
 
-const db = openDb(dbPath);
+// Если задан TURSO_DATABASE_URL, локальный сервер тоже работает с Turso; иначе — с файлом SQLite.
+const tursoUrl = (process.env.TURSO_DATABASE_URL || '').trim();
+const useTurso = tursoUrl.length > 0;
+const db = useTurso
+  ? await openDb({ url: tursoUrl, authToken: process.env.TURSO_AUTH_TOKEN || undefined })
+  : await openDb(dbPath);
+console.log(useTurso ? 'База данных: Turso (TURSO_DATABASE_URL)' : `База данных: ${dbPath}`);
+
 if (!demoEnabled) {
   console.log('Демо-режим отключён (DEMO_MODE=0): демо-аккаунт не создаётся, кнопка демо-входа скрыта.');
 } else if (process.env.SEED_DEMO !== '0') {
-  const created = seedDemo(db, { email: demoEmail, password: demoPassword });
+  const created = await seedDemo(db, { email: demoEmail, password: demoPassword });
   if (created) console.log(`Демо-аккаунт создан: ${demoEmail} / ${demoPassword}`);
 }
 
@@ -42,9 +49,9 @@ const server = app.listen(port, host, () => {
 });
 
 function shutdown() {
-  server.close(() => {
+  server.close(async () => {
     try {
-      db.close();
+      await db.close();
     } catch {
       // База уже закрыта.
     }
