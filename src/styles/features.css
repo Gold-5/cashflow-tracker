@@ -1,0 +1,1526 @@
+/* ==========================================================================
+   CashFlow Tracker — элементы форм в модальных окнах, долги, счета и настройки
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Переключатели и выбор категорий в формах
+   -------------------------------------------------------------------------- */
+
+.type-toggle {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  padding: 5px;
+  border-radius: 14px;
+  background: #e8ede9;
+}
+
+.type-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.type-toggle-btn:hover:not(:disabled) {
+  color: var(--ink);
+}
+
+.type-toggle-btn:disabled {
+  opacity: 0.42;
+}
+
+.type-toggle-btn.is-selected {
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(15, 42, 35, 0.09);
+}
+
+.type-toggle-btn--expense.is-selected {
+  color: var(--expense);
+}
+
+.type-toggle-btn--income.is-selected {
+  color: var(--brand);
+}
+
+.type-toggle-btn--transfer.is-selected {
+  color: #45639f;
+}
+
+.category-picker {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.category-option {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 42px;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #ffffff;
+  color: var(--ink-2);
+  font-size: 11.5px;
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: left;
+  transition:
+    border-color 0.16s ease,
+    background-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.category-option svg {
+  flex-shrink: 0;
+  color: var(--muted);
+}
+
+.category-option span {
+  min-width: 0;
+}
+
+.category-option:hover {
+  border-color: var(--border-strong);
+  background: #fafcfa;
+}
+
+.category-option.is-selected {
+  font-weight: 750;
+  box-shadow: 0 4px 12px -8px rgba(15, 42, 35, 0.22);
+}
+
+.type-picker {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.type-option {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 68px;
+  padding: 8px 6px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: #ffffff;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  transition:
+    border-color 0.16s ease,
+    background-color 0.16s ease,
+    color 0.16s ease;
+}
+
+.type-option:hover {
+  border-color: var(--border-strong);
+  color: var(--ink);
+}
+
+.type-option.is-selected {
+  border-color: var(--brand);
+  background: var(--brand-soft);
+  color: var(--brand-700);
+  box-shadow: inset 0 0 0 1px var(--brand);
+}
+
+.form-note--aside {
+  align-self: end;
+}
+
+.color-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 4px 2px;
+}
+
+.color-swatch {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  color: #ffffff;
+  transition:
+    transform 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.color-swatch:hover {
+  transform: scale(1.06);
+}
+
+.color-swatch.is-selected {
+  transform: scale(1.04);
+  box-shadow:
+    0 0 0 2px #ffffff,
+    0 0 0 4px var(--ink);
+}
+
+.color-swatch svg {
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25));
+}
+
+/* --------------------------------------------------------------------------
+   Модальное окно платежа
+   -------------------------------------------------------------------------- */
+
+.payment-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px 13px;
+  border: 1px solid #e8eee9;
+  border-radius: 16px;
+  background: #f7f9f6;
+}
+
+.payment-summary-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.payment-summary-head > div {
+  min-width: 0;
+}
+
+.payment-summary-label {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 750;
+  line-height: 1.3;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.payment-summary-head strong {
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
+.payment-summary-head .badge {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.payment-summary-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.quick-amounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 2px;
+}
+
+.quick-amount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 0 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--ink-2);
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1;
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease;
+}
+
+.quick-amount:hover {
+  border-color: var(--brand);
+  background: #f6fbf8;
+  color: var(--brand-700);
+}
+
+.payment-preview {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px 10px;
+  padding: 11px 14px;
+  border: 1px solid #d9e6de;
+  border-radius: 13px;
+  background: #f5faf7;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.payment-preview strong {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.payment-preview.is-error {
+  border-color: rgba(201, 88, 77, 0.25);
+  background: var(--danger-soft);
+  color: #8f382f;
+}
+
+.payment-preview.is-success {
+  border-color: rgba(29, 122, 95, 0.24);
+  background: var(--brand-soft);
+  color: var(--brand-700);
+}
+
+.payment-preview svg {
+  flex-shrink: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Долги
+   -------------------------------------------------------------------------- */
+
+.debts-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.skeleton-debt-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: center;
+}
+
+.skeleton-debt-card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.debt-overview {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  gap: 22px 36px;
+  align-items: center;
+  padding: 23px 26px;
+  overflow: hidden;
+  background:
+    radial-gradient(75% 140% at 0% 0%, #eaf4ee 0%, transparent 62%),
+    #ffffff;
+}
+
+.debt-overview-main {
+  min-width: 0;
+}
+
+.debt-overview-total {
+  display: block;
+  margin-top: 7px;
+  color: var(--ink);
+  font-size: clamp(26px, 2.4vw, 35px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.debt-overview-caption {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.debt-overview-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.debt-overview-progress-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.debt-overview-progress-head strong {
+  color: var(--brand);
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.debt-overview-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 7px;
+}
+
+.debt-overview-stats div {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.debt-overview-stats span {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.debt-overview-stats strong {
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.debt-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tabs-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: 4px;
+  overflow-x: auto;
+  border-radius: 13px;
+  background: #e5ebe6;
+  scrollbar-width: none;
+}
+
+.tabs-pills::-webkit-scrollbar {
+  display: none;
+}
+
+.tab-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 0 13px;
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.tab-pill:hover {
+  color: var(--ink);
+}
+
+.tab-pill.is-active {
+  background: #ffffff;
+  color: var(--ink);
+  box-shadow: 0 2px 6px rgba(15, 42, 35, 0.08);
+}
+
+.tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: rgba(15, 42, 35, 0.08);
+  color: var(--ink-2);
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.tab-pill.is-active .tab-count {
+  background: var(--brand-soft);
+  color: var(--brand-700);
+}
+
+.debt-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: clamp(30px, 4.8vw, 54px) clamp(20px, 4vw, 48px) clamp(26px, 3.8vw, 40px);
+  text-align: center;
+  background:
+    radial-gradient(70% 60% at 50% 0%, #edf6f0 0%, transparent 70%),
+    #ffffff;
+}
+
+.debt-empty-art {
+  display: grid;
+  place-items: center;
+  width: 78px;
+  height: 78px;
+  margin-bottom: 20px;
+  border-radius: 26px;
+  background: var(--brand);
+  color: var(--accent);
+  box-shadow: 0 18px 32px -18px rgba(29, 122, 95, 0.7);
+}
+
+.debt-empty h2 {
+  color: var(--ink);
+  font-size: clamp(22px, 2.1vw, 28px);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+
+.debt-empty > p {
+  max-width: 570px;
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.65;
+}
+
+.debt-empty > .btn {
+  margin-top: 21px;
+}
+
+.debt-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  width: 100%;
+  max-width: 890px;
+  margin-top: 36px;
+  text-align: left;
+}
+
+.debt-step {
+  padding: 17px 18px 15px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.82);
+}
+
+.debt-step-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-bottom: 11px;
+  border-radius: 9px;
+  background: var(--brand-soft);
+  color: var(--brand-700);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.debt-step strong {
+  display: block;
+  margin-bottom: 5px;
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+.debt-step p {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.55;
+}
+
+.debt-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.debt-card {
+  min-width: 0;
+  padding: 21px 24px 19px;
+  transition:
+    box-shadow 0.22s var(--ease),
+    transform 0.22s var(--ease);
+}
+
+.debt-card:hover {
+  box-shadow: var(--shadow-md);
+}
+
+.debt-card.is-closed {
+  background: #fbfcfa;
+}
+
+.debt-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.debt-title-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.debt-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--warning-soft);
+  color: #a76d15;
+}
+
+.debt-card.is-closed .debt-icon {
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.debt-title-block {
+  min-width: 0;
+}
+
+.debt-title-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px 9px;
+}
+
+.debt-title-line h3 {
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.debt-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 13px;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 550;
+  line-height: 1.4;
+}
+
+.debt-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.debt-meta svg {
+  flex-shrink: 0;
+  opacity: 0.78;
+}
+
+.debt-halal-note {
+  color: var(--brand-700);
+  font-weight: 650;
+}
+
+.debt-due--danger {
+  color: var(--danger-600);
+  font-weight: 700;
+}
+
+.debt-due--warning {
+  color: #996511;
+  font-weight: 700;
+}
+
+.debt-percent {
+  flex-shrink: 0;
+  padding-top: 1px;
+  text-align: right;
+}
+
+.debt-percent strong {
+  display: block;
+  color: var(--brand);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.debt-percent span {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.debt-finances {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr 1fr;
+  gap: 10px 20px;
+  margin-top: 18px;
+  padding: 13px 16px 14px;
+  border: 1px solid #eef2ee;
+  border-radius: 16px;
+  background: #f7f9f6;
+}
+
+.debt-finance {
+  min-width: 0;
+}
+
+.debt-finance span {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.debt-finance strong {
+  display: block;
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.debt-finance--remaining strong {
+  color: var(--ink);
+  font-size: clamp(18px, 1.65vw, 22px);
+  letter-spacing: -0.03em;
+}
+
+.debt-finance strong.text-income {
+  color: var(--brand);
+}
+
+.debt-card.is-closed .debt-finance--remaining strong {
+  color: var(--brand);
+}
+
+.debt-progress {
+  margin-top: 15px;
+}
+
+.debt-note {
+  margin-top: 13px;
+  padding: 7px 12px;
+  border-left: 3px solid var(--border-strong);
+  border-radius: 0 10px 10px 0;
+  background: #fafbf9;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.debt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px 16px;
+  margin-top: 17px;
+}
+
+.debt-actions-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.debt-delete-btn {
+  color: var(--danger-600);
+}
+
+.debt-delete-btn:hover:not(:disabled) {
+  background: var(--danger-soft);
+  color: var(--danger-600);
+}
+
+.debt-closed-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 4px;
+  color: var(--brand-700);
+  font-size: 12.5px;
+  font-weight: 750;
+  line-height: 1.4;
+}
+
+.history-toggle {
+  background: #f3f7f4;
+  color: var(--ink-2);
+}
+
+.history-toggle:hover:not(:disabled) {
+  background: #e9f0eb;
+  color: var(--ink);
+}
+
+.history-chevron {
+  transition: transform 0.22s var(--ease);
+}
+
+.history-toggle.is-open .history-chevron {
+  transform: rotate(180deg);
+}
+
+.payment-history {
+  margin-top: 17px;
+  padding-top: 15px;
+  border-top: 1px dashed var(--border-strong);
+}
+
+.history-empty {
+  padding: 4px 2px;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.payment-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.payment-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 4px;
+  border-radius: 11px;
+  transition: background-color 0.15s ease;
+}
+
+.payment-item:hover {
+  background: #f8fbf8;
+}
+
+.payment-check {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.payment-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.payment-info strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.payment-info span {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.payment-amount {
+  flex-shrink: 0;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.4;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------------------------
+   Счета
+   -------------------------------------------------------------------------- */
+
+.accounts-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.skeleton-accounts-total {
+  padding: 26px 28px;
+}
+
+.accounts-total {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+  padding: 24px 28px;
+  overflow: hidden;
+  background:
+    radial-gradient(90% 140% at 100% 0%, #e8f3ec 0%, transparent 58%),
+    #ffffff;
+}
+
+.accounts-total-main {
+  min-width: 0;
+}
+
+.accounts-total-value {
+  display: block;
+  margin-top: 7px;
+  color: var(--ink);
+  font-size: clamp(27px, 2.6vw, 37px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.accounts-total-value.is-negative {
+  color: var(--expense);
+}
+
+.accounts-total-main p {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.accounts-total-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+.accounts-total-icon {
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  border-radius: 21px;
+  background: var(--brand);
+  color: var(--accent);
+  box-shadow: 0 16px 28px -16px rgba(29, 122, 95, 0.65);
+  transform: rotate(-4deg);
+}
+
+.accounts-total-badge-text {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 750;
+  line-height: 1.3;
+}
+
+.accounts-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.account-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 22px 22px 17px;
+  overflow: hidden;
+  transition:
+    box-shadow 0.22s var(--ease),
+    transform 0.22s var(--ease);
+}
+
+.account-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 4px;
+  background: var(--account-color, var(--brand));
+}
+
+.account-card:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+
+.account-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.account-identity {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.account-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+}
+
+.account-name-block {
+  min-width: 0;
+}
+
+.account-name-block h3 {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-name-block span {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.account-balance-block {
+  margin-top: 22px;
+}
+
+.account-balance-block span {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.account-balance-block strong {
+  display: block;
+  color: var(--ink);
+  font-size: clamp(22px, 1.85vw, 28px);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.account-balance-block strong.is-negative {
+  color: var(--expense);
+}
+
+.account-card-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px 12px;
+  margin-top: 21px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(16, 35, 29, 0.07);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 550;
+  line-height: 1.4;
+}
+
+.info-note {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 14px 17px;
+  overflow: hidden;
+  border: 1px solid #d7e4dc;
+  border-radius: 16px;
+  background: #eaf2ed;
+  color: #355248;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.6;
+}
+
+.info-note-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--brand);
+}
+
+.info-note p {
+  flex: 1;
+  min-width: 0;
+}
+
+.info-note-decoration {
+  flex-shrink: 0;
+  margin-left: 8px;
+  color: rgba(29, 122, 95, 0.25);
+}
+
+/* --------------------------------------------------------------------------
+   Настройки
+   -------------------------------------------------------------------------- */
+
+.settings-container {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
+  max-width: 940px;
+}
+
+.settings-card {
+  min-width: 0;
+  padding: 23px 25px 21px;
+}
+
+.settings-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 19px;
+}
+
+.settings-card-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.settings-card-icon--danger {
+  background: var(--danger-soft);
+  color: var(--danger-600);
+}
+
+.settings-card-head h2 {
+  color: var(--ink);
+  font-size: 16.5px;
+  font-weight: 800;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+
+.settings-card-head p {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.settings-card > .form-alert {
+  margin-bottom: 15px;
+}
+
+.settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.settings-form-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 1px;
+}
+
+.settings-session {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 18px;
+  padding: 17px 22px;
+  background: linear-gradient(120deg, #f3f8f4 0%, #ffffff 65%);
+}
+
+.settings-session-text {
+  display: flex;
+  flex: 1 1 320px;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.settings-session-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: #ffffff;
+  color: var(--brand);
+}
+
+.settings-session-text strong {
+  display: block;
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+.settings-session-text p {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.settings-card--danger {
+  border-color: rgba(201, 88, 77, 0.22);
+}
+
+.danger-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 18px;
+  padding: 15px 17px;
+  border: 1px solid rgba(201, 88, 77, 0.16);
+  border-radius: 16px;
+  background: #fdf7f5;
+}
+
+.danger-row > div {
+  flex: 1 1 350px;
+  min-width: 0;
+}
+
+.danger-row strong {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 750;
+  line-height: 1.4;
+}
+
+.danger-row span {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.55;
+}
+
+/* --------------------------------------------------------------------------
+   Адаптивность долгов, счетов и настроек
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 1240px) {
+  .accounts-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 880px) {
+  .debt-overview {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+
+  .skeleton-debt-overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .debt-steps {
+    grid-template-columns: minmax(300px, 1fr);
+    max-width: 560px;
+  }
+}
+
+@media (max-width: 700px) {
+  .debt-card {
+    padding: 18px 16px 16px;
+  }
+
+  .debt-overview {
+    padding: 19px 18px;
+  }
+
+  .debt-empty {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .debt-steps {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: none;
+    margin-top: 28px;
+  }
+
+  .accounts-total {
+    padding: 20px 18px;
+  }
+
+  .accounts-total-badge {
+    display: none;
+  }
+
+  .settings-card {
+    padding: 19px 16px 17px;
+  }
+
+  .settings-session {
+    padding: 16px;
+  }
+
+  .settings-session .btn {
+    width: 100%;
+  }
+
+  .danger-row {
+    padding: 14px;
+  }
+
+  .danger-row .btn {
+    width: 100%;
+  }
+
+  .debt-title-line h3 {
+    font-size: 16px;
+  }
+
+  .debt-percent strong {
+    font-size: 19px;
+  }
+
+  .debt-actions-main {
+    width: 100%;
+  }
+
+  .history-toggle {
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  .debt-closed-note {
+    flex: 1 1 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .form-note--aside {
+    align-self: start;
+  }
+
+  .accounts-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 13px;
+  }
+
+  .accounts-total {
+    padding: 19px 17px;
+  }
+
+  .accounts-total-value {
+    font-size: 28px;
+  }
+
+  .account-card {
+    padding: 19px 17px 15px;
+  }
+
+  .debt-finances {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 14px;
+    padding: 12px 13px 13px;
+  }
+
+  .debt-finance--remaining {
+    grid-column: 1 / -1;
+    padding-bottom: 10px;
+    border-bottom: 1px dashed var(--border);
+  }
+
+  .debt-card-head {
+    gap: 10px;
+  }
+
+  .debt-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 13px;
+  }
+
+  .debt-overview-stats div {
+    padding: 8px 9px;
+  }
+
+  .payment-item {
+    gap: 8px;
+  }
+
+  .payment-info strong {
+    font-size: 12px;
+  }
+
+  .settings-session-text {
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .category-picker {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .type-picker {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .category-option {
+    padding: 7px 9px;
+    font-size: 11.5px;
+  }
+
+  .debt-toolbar {
+    align-items: stretch;
+  }
+
+  .tabs-pills {
+    width: 100%;
+  }
+
+  .tab-pill {
+    flex: 1;
+    justify-content: center;
+    padding: 0 8px;
+    gap: 5px;
+  }
+
+  .debt-actions-main .btn--primary {
+    flex: 1 1 100%;
+  }
+
+  .debt-percent span {
+    display: none;
+  }
+}
