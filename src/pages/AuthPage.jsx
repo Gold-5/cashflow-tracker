@@ -16,6 +16,7 @@ import {
   UserRound,
   WalletCards,
 } from 'lucide-react';
+import { api } from '../api.js';
 import { Logo } from '../components/Logo.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
@@ -41,6 +42,7 @@ export function AuthPage({ mode = 'login' }) {
   const [fieldErrors, setFieldErrors] = useState({});
   const [error, setError] = useState('');
   const [pending, setPending] = useState(null);
+  const [demoEnabled, setDemoEnabled] = useState(false);
 
   useEffect(() => {
     document.title = `${isLogin ? 'Вход' : 'Регистрация'} — CashFlow Tracker`;
@@ -50,6 +52,20 @@ export function AuthPage({ mode = 'login' }) {
     setShowPassword(false);
     setPending(null);
   }, [isLogin]);
+
+  useEffect(() => {
+    let active = true;
+    api('/auth/config')
+      .then((config) => {
+        if (active) setDemoEnabled(Boolean(config?.demoEnabled));
+      })
+      .catch(() => {
+        if (active) setDemoEnabled(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const updateField = (key) => (event) => {
     const { value } = event.target;
@@ -95,7 +111,7 @@ export function AuthPage({ mode = 'login' }) {
   };
 
   const handleDemo = async () => {
-    if (pending) return;
+    if (pending || !demoEnabled) return;
     setPending('demo');
     setError('');
     try {
@@ -292,16 +308,18 @@ export function AuthPage({ mode = 'login' }) {
           </form>
 
           {isLogin ? (
-            <>
-              <div className="auth-divider">
-                <span>или</span>
-              </div>
-              <button type="button" className="btn btn--secondary btn--lg btn--full auth-demo-btn" onClick={handleDemo} disabled={Boolean(pending)}>
-                {pending === 'demo' ? <LoaderCircle size={18} className="spin" aria-hidden="true" /> : <Sparkles size={18} aria-hidden="true" />}
-                <span>{pending === 'demo' ? 'Открываем демо…' : 'Открыть демо-кабинет'}</span>
-              </button>
-              <p className="auth-demo-hint">Готовый пример с операциями и долгами — можно всё попробовать без регистрации.</p>
-            </>
+            demoEnabled ? (
+              <>
+                <div className="auth-divider">
+                  <span>или</span>
+                </div>
+                <button type="button" className="btn btn--secondary btn--lg btn--full auth-demo-btn" onClick={handleDemo} disabled={Boolean(pending)}>
+                  {pending === 'demo' ? <LoaderCircle size={18} className="spin" aria-hidden="true" /> : <Sparkles size={18} aria-hidden="true" />}
+                  <span>{pending === 'demo' ? 'Открываем демо…' : 'Открыть демо-кабинет'}</span>
+                </button>
+                <p className="auth-demo-hint">Готовый пример с операциями и долгами — можно всё попробовать без регистрации.</p>
+              </>
+            ) : null
           ) : (
             <p className="auth-register-hint">После регистрации вы сразу попадёте в личный кабинет. Это займёт меньше минуты.</p>
           )}

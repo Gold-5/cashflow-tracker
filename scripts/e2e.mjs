@@ -51,6 +51,7 @@ const server = spawn(process.execPath, ['--disable-warning=ExperimentalWarning',
     PORT: String(PORT),
     DB_PATH: dbPath,
     SEED_DEMO: '1',
+    DEMO_MODE: '1',
     NODE_ENV: 'production',
   },
   stdio: ['ignore', 'pipe', 'pipe'],
@@ -135,7 +136,9 @@ async function desktopDemoFlow() {
   // 1. Вход и обзор
   await page.goto(`${BASE_URL}/login`);
   await waitText(page, 'Вход в личный кабинет');
+  await page.getByRole('button', { name: 'Открыть демо-кабинет' }).waitFor({ state: 'visible' });
   await assertNoOverflow(page, 'login desktop');
+  await page.waitForTimeout(150);
   await shot(page, '01-login-desktop.png');
   await page.getByRole('button', { name: 'Открыть демо-кабинет' }).click();
   await page.waitForFunction(() => location.pathname === '/');
@@ -574,7 +577,9 @@ async function mobileFlow() {
 
   await page.goto(`${BASE_URL}/login`);
   await waitText(page, 'Вход в личный кабинет');
+  await page.getByRole('button', { name: 'Открыть демо-кабинет' }).waitFor({ state: 'visible' });
   await assertNoOverflow(page, 'login mobile');
+  await page.waitForTimeout(150);
   await shot(page, '12-login-mobile.png', { fullPage: true });
   await page.getByRole('button', { name: 'Открыть демо-кабинет' }).click();
   await page.waitForFunction(() => location.pathname === '/');

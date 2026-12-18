@@ -9,7 +9,8 @@
     "dev:server": "node --watch --disable-warning=ExperimentalWarning server/index.js",
     "dev:client": "vite",
     "build": "vite build",
-    "start": "cross-env NODE_ENV=production node --disable-warning=ExperimentalWarning server/index.js",
+    "start": "node --disable-warning=ExperimentalWarning server/index.js",
+    "backup": "node --disable-warning=ExperimentalWarning scripts/backup-db.mjs",
     "test": "node --disable-warning=ExperimentalWarning --test --test-reporter=spec \"tests/*.test.js\"",
     "test:e2e": "node scripts/e2e.mjs"
   },
@@ -30,7 +31,6 @@
   "devDependencies": {
     "@vitejs/plugin-react": "^6.3.1",
     "concurrently": "^10.1.0",
-    "cross-env": "^10.1.0",
     "playwright-core": "^1.66.1",
     "vite": "^8.4.4"
   }

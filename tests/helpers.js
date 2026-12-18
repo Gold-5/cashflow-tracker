@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { openDb } from '../server/db.js';
 import { createApp } from '../server/app.js';
 
-export async function startTestServer() {
+export async function startTestServer(options = {}) {
   const db = openDb(':memory:');
-  const app = createApp(db, { rateLimit: false, csp: false });
+  const app = createApp(db, { rateLimit: false, csp: false, ...options });
   const server = await new Promise((resolve) => {
     const instance = app.listen(0, '127.0.0.1', () => resolve(instance));
   });

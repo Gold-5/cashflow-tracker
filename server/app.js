@@ -75,6 +75,7 @@ export function createApp(db, options = {}) {
   const rateLimitEnabled = options.rateLimit ?? true;
   const staticDir = options.staticDir ?? null;
   const enableCsp = options.csp ?? process.env.NODE_ENV === 'production';
+  const demoEnabled = options.demoEnabled ?? process.env.DEMO_MODE !== '0';
   const demoEmail = (options.demoEmail ?? DEMO_EMAIL).toLowerCase();
   const demoPassword = options.demoPassword ?? DEMO_PASSWORD;
 
@@ -117,6 +118,15 @@ export function createApp(db, options = {}) {
       req.body = {};
     }
     next();
+  });
+
+  // ---------- Служебные маршруты ----------
+  app.get('/api/health', (_req, res) => {
+    res.json({ status: 'ok' });
+  });
+
+  app.get('/api/auth/config', (_req, res) => {
+    res.json({ demoEnabled });
   });
 
   // ---------- Сессии и аутентификация ----------
@@ -219,6 +229,7 @@ export function createApp(db, options = {}) {
   });
 
   app.post('/api/auth/demo', demoLimiter, (req, res) => {
+    if (!demoEnabled) throw new HttpError(403, 'Демо-режим отключён');
     let user = db.prepare('SELECT * FROM users WHERE email = ?').get(demoEmail);
     if (!user) {
       seedDemo(db, { email: demoEmail, password: demoPassword });

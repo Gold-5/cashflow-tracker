@@ -129,6 +129,44 @@ describe('Аутентификация и сессии', () => {
     assert.equal(login.status, 200);
   });
 
+  test('health-check и демо-режим: включён по умолчанию и полностью отключается', async () => {
+    const client = makeClient(ctx.baseUrl);
+    const health = await client.get('/api/health');
+    assert.equal(health.status, 200);
+    assert.deepEqual(health.data, { status: 'ok' });
+    assert.equal(health.headers.get('cache-control'), 'no-store');
+
+    const enabledConfig = await client.get('/api/auth/config');
+    assert.equal(enabledConfig.status, 200);
+    assert.deepEqual(enabledConfig.data, { demoEnabled: true });
+
+    // Для публичного развёртывания демо-режим отключается: кнопка скрывается, эндпоинт закрыт, демо-аккаунт не создаётся.
+    const previousCtx = ctx;
+    ctx = await startTestServer({ demoEnabled: false });
+    await previousCtx.close();
+
+    const publicClient = makeClient(ctx.baseUrl);
+    const disabledConfig = await publicClient.get('/api/auth/config');
+    assert.equal(disabledConfig.status, 200);
+    assert.deepEqual(disabledConfig.data, { demoEnabled: false });
+
+    const demo = await publicClient.post('/api/auth/demo', {});
+    assert.equal(demo.status, 403);
+    assert.match(demo.data.message, /Демо-режим отключён/);
+    assert.equal(ctx.db.prepare('SELECT COUNT(*) AS count FROM users').get().count, 0);
+    assert.equal(ctx.db.prepare('SELECT COUNT(*) AS count FROM sessions').get().count, 0);
+
+    // Обычная регистрация и вход при этом работают.
+    const registered = await publicClient.post('/api/auth/register', {
+      name: 'Марьям',
+      email: 'maryam@example.com',
+      password: 'password123',
+    });
+    assert.equal(registered.status, 201);
+    assert.equal(registered.data.user.email, 'maryam@example.com');
+    assert.equal(registered.data.demo, undefined);
+  });
+
   test('неавторизованные запросы к данным отклоняются', async () => {
     const client = makeClient(ctx.baseUrl);
     const endpoints = [

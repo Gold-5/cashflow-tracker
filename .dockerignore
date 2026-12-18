@@ -1,0 +1,15 @@
+node_modules
+dist
+data
+screenshots
+.git
+.gitignore
+.env
+.env.*
+*.log
+tests
+scripts/e2e.mjs
+DEPLOY.md
+README.md
+render.yaml
+docker-compose.yml
