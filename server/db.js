@@ -71,6 +71,23 @@ CREATE TABLE IF NOT EXISTS debt_payments (
 );
 CREATE INDEX IF NOT EXISTS idx_debt_payments_debt ON debt_payments(debt_id);
 CREATE INDEX IF NOT EXISTS idx_debt_payments_user ON debt_payments(user_id);
+
+CREATE TABLE IF NOT EXISTS work_settings (
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  hourly_rate INTEGER NOT NULL CHECK (hourly_rate > 0),
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS work_entries (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  date TEXT NOT NULL,
+  minutes INTEGER NOT NULL CHECK (minutes > 0 AND minutes <= 1440),
+  note TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  UNIQUE (user_id, date)
+);
+CREATE INDEX IF NOT EXISTS idx_work_entries_user_date ON work_entries(user_id, date);
 `;
 
 const REMOTE_URL = /^(libsql|https?|wss?):/i;

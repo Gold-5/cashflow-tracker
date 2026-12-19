@@ -5,6 +5,7 @@ import { AppLayout } from './components/AppLayout.jsx';
 import { AuthPage } from './pages/AuthPage.jsx';
 import { DashboardPage } from './pages/DashboardPage.jsx';
 import { TransactionsPage } from './pages/TransactionsPage.jsx';
+import { WorkPage } from './pages/WorkPage.jsx';
 import { DebtsPage } from './pages/DebtsPage.jsx';
 import { AccountsPage } from './pages/AccountsPage.jsx';
 import { AnalyticsPage } from './pages/AnalyticsPage.jsx';
@@ -43,6 +44,7 @@ export default function App() {
         <Route element={<AppLayout />}>
           <Route index element={<DashboardPage />} />
           <Route path="/operations" element={<TransactionsPage />} />
+          <Route path="/work" element={<WorkPage />} />
           <Route path="/debts" element={<DebtsPage />} />
           <Route path="/accounts" element={<AccountsPage />} />
           <Route path="/analytics" element={<AnalyticsPage />} />

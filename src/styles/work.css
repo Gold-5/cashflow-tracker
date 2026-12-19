@@ -1,0 +1,307 @@
+/* ==========================================================================
+   CashFlow Tracker — работа и учёт часов
+   ========================================================================== */
+
+.work-content {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.work-summary-grid .metric-card {
+  min-height: 196px;
+}
+
+.work-earnings-card {
+  min-height: 196px;
+}
+
+.work-earnings-note {
+  position: relative;
+  z-index: 1;
+  margin-top: -4px;
+  color: rgba(240, 248, 243, 0.62);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.work-earnings-foot {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+  padding-top: 2px;
+}
+
+.work-earnings-foot .balance-account-chip svg {
+  flex-shrink: 0;
+  opacity: 0.82;
+}
+
+.metric-icon--rate {
+  background: #f3edfb;
+  color: #7a57bf;
+}
+
+.work-rate-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 10px;
+}
+
+.work-rate-footer .btn {
+  flex-shrink: 0;
+}
+
+.work-rate-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 13px 15px;
+  padding: 15px 18px;
+  border-color: rgba(215, 146, 46, 0.28);
+  background: linear-gradient(120deg, #fdf7e8 0%, #ffffff 68%);
+}
+
+.work-rate-banner-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: var(--warning-soft);
+  color: #a76d15;
+}
+
+.work-rate-banner-text {
+  flex: 1;
+  min-width: 220px;
+}
+
+.work-rate-banner-text strong {
+  display: block;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+.work-rate-banner-text p {
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.work-rate-banner .btn {
+  flex-shrink: 0;
+}
+
+.work-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.work-chart-card,
+.work-entries-card {
+  min-width: 0;
+}
+
+.work-chart-card .empty-state {
+  justify-content: center;
+  min-height: 286px;
+}
+
+.work-entry-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 334px;
+  padding-right: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #cfdad2 transparent;
+}
+
+.work-entry {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  padding: 9px 4px;
+  border-radius: 12px;
+  transition: background-color 0.16s ease;
+}
+
+.work-entry + .work-entry {
+  border-top: 1px dashed rgba(16, 35, 29, 0.075);
+}
+
+.work-entry:hover {
+  background: #f8fbf8;
+}
+
+.work-date-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  gap: 1px;
+  width: 48px;
+  min-height: 50px;
+  padding: 5px 2px;
+  border: 1px solid #e2ebe5;
+  border-radius: 13px;
+  background: #eef4ef;
+}
+
+.work-date-badge strong {
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.work-date-badge span {
+  color: var(--muted);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.work-entry-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.work-entry-main strong {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.work-entry-main span {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.work-entry-pay {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+  gap: 2px;
+  text-align: right;
+}
+
+.work-entry-pay strong {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.work-entry-pay span {
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.work-entry .row-actions {
+  flex-shrink: 0;
+}
+
+.work-note {
+  margin-top: 0;
+}
+
+@media (max-width: 1240px) {
+  .work-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1199px) {
+  .work-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 680px) {
+  .work-summary-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .work-earnings-card,
+  .work-summary-grid .metric-card {
+    min-height: 0;
+  }
+
+  .work-rate-banner {
+    padding: 14px 15px;
+  }
+
+  .work-rate-banner .btn {
+    flex: 1 1 100%;
+  }
+
+  .work-entry-list {
+    max-height: 380px;
+    padding-right: 0;
+  }
+
+  .work-entry {
+    gap: 9px;
+    padding: 9px 2px;
+  }
+
+  .work-date-badge {
+    width: 44px;
+    min-height: 46px;
+  }
+
+  .work-entry-pay strong {
+    font-size: 12.5px;
+  }
+}
+
+@media (max-width: 380px) {
+  .work-entry {
+    flex-wrap: wrap;
+  }
+
+  .work-entry .row-actions {
+    margin-left: auto;
+  }
+}

@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowLeftRight,
+  BriefcaseBusiness,
   ChartColumn,
   HandCoins,
   LayoutDashboard,
@@ -18,6 +19,7 @@ import { getInitials } from '../format.js';
 const NAV_ITEMS = [
   { to: '/', label: 'Обзор', icon: LayoutDashboard, end: true },
   { to: '/operations', label: 'Операции', icon: ArrowLeftRight },
+  { to: '/work', label: 'Работа', icon: BriefcaseBusiness },
   { to: '/debts', label: 'Долги', icon: HandCoins },
   { to: '/accounts', label: 'Счета', icon: WalletCards },
   { to: '/analytics', label: 'Аналитика', icon: ChartColumn },
@@ -26,6 +28,7 @@ const NAV_ITEMS = [
 const PAGE_TITLES = {
   '/': 'Обзор',
   '/operations': 'Операции',
+  '/work': 'Работа',
   '/debts': 'Долги',
   '/accounts': 'Счета',
   '/analytics': 'Аналитика',

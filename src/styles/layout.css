@@ -929,7 +929,15 @@
   }
 
   .bottom-nav {
-    padding-right: 5px;
-    padding-left: 5px;
+    gap: 0;
+    padding-right: 4px;
+    padding-left: 4px;
+  }
+
+  .bottom-link {
+    gap: 2px;
+    padding-right: 1px;
+    padding-left: 1px;
+    font-size: 9.5px;
   }
 }

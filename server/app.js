@@ -858,6 +858,120 @@ export function createApp(db, options = {}) {
     });
   });
 
+  // ---------- Работа и часы ----------
+  function workEntryEarnings(minutes, hourlyRate) {
+    if (hourlyRate === null || hourlyRate === undefined) return null;
+    return Math.round((minutes * hourlyRate) / 60);
+  }
+
+  function mapWorkEntry(row, hourlyRate) {
+    return {
+      id: row.id,
+      date: row.date,
+      minutes: row.minutes,
+      note: row.note ?? '',
+      earnings: workEntryEarnings(row.minutes, hourlyRate),
+      createdAt: row.created_at,
+    };
+  }
+
+  function requireWorkMinutes(value) {
+    if (typeof value !== 'number' || !Number.isInteger(value)) {
+      throw new HttpError(400, 'Количество минут должно быть целым числом');
+    }
+    if (value <= 0) throw new HttpError(400, 'Количество часов должно быть больше нуля');
+    if (value > 1440) throw new HttpError(400, 'За один день нельзя указать больше 24 часов');
+    return value;
+  }
+
+  async function getWorkRate(userId) {
+    const row = await db.get('SELECT hourly_rate FROM work_settings WHERE user_id = ?', [userId]);
+    return row?.hourly_rate ?? null;
+  }
+
+  async function getWorkEntry(userId, id, hourlyRate) {
+    const row = await db.get('SELECT * FROM work_entries WHERE id = ? AND user_id = ?', [id, userId]);
+    return row ? mapWorkEntry(row, hourlyRate) : null;
+  }
+
+  app.get('/api/work', requireAuth, async (req, res) => {
+    const month = req.query.month === undefined || req.query.month === '' ? currentMonth() : req.query.month;
+    if (!isMonthStr(month)) throw new HttpError(400, 'Некорректный месяц. Ожидается формат ГГГГ-ММ');
+    const hourlyRate = await getWorkRate(req.userId);
+    const rows = await db.all(
+      'SELECT * FROM work_entries WHERE user_id = ? AND date >= ? AND date < ? ORDER BY date DESC, id DESC',
+      [req.userId, `${month}-01`, `${addMonths(month, 1)}-01`],
+    );
+    const entries = rows.map((row) => mapWorkEntry(row, hourlyRate));
+    const totalMinutes = entries.reduce((sum, entry) => sum + entry.minutes, 0);
+    const workDays = entries.length;
+    const earnings = hourlyRate === null ? null : entries.reduce((sum, entry) => sum + entry.earnings, 0);
+    res.json({
+      month,
+      hourlyRate,
+      summary: {
+        totalMinutes,
+        workDays,
+        earnings,
+        avgMinutesPerDay: workDays > 0 ? Math.round(totalMinutes / workDays) : 0,
+        avgEarningsPerDay: workDays > 0 && earnings !== null ? Math.round(earnings / workDays) : null,
+      },
+      entries,
+    });
+  });
+
+  app.patch('/api/work/settings', requireAuth, async (req, res) => {
+    const hourlyRate = requireAmount(bodyOf(req).hourlyRate, 'Ставка за час');
+    await db.run(
+      'INSERT INTO work_settings (user_id, hourly_rate, updated_at) VALUES (?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET hourly_rate = excluded.hourly_rate, updated_at = excluded.updated_at',
+      [req.userId, hourlyRate, new Date().toISOString()],
+    );
+    res.json({ hourlyRate });
+  });
+
+  app.post('/api/work/entries', requireAuth, async (req, res) => {
+    const body = bodyOf(req);
+    const date = requireDate(body.date, 'Дата');
+    const minutes = requireWorkMinutes(body.minutes);
+    const note = optionalString(body.note, 'Комментарий', 200);
+    const existing = await db.get('SELECT id FROM work_entries WHERE user_id = ? AND date = ?', [req.userId, date]);
+    if (existing) throw new HttpError(409, 'За этот день уже есть запись. Отредактируйте её.');
+    const result = await db.run('INSERT INTO work_entries (user_id, date, minutes, note, created_at) VALUES (?, ?, ?, ?, ?)', [
+      req.userId,
+      date,
+      minutes,
+      note,
+      new Date().toISOString(),
+    ]);
+    const hourlyRate = await getWorkRate(req.userId);
+    res.status(201).json({ entry: await getWorkEntry(req.userId, result.lastInsertRowid, hourlyRate) });
+  });
+
+  app.patch('/api/work/entries/:id', requireAuth, async (req, res) => {
+    const id = parseId(req.params.id, 'Запись');
+    const body = bodyOf(req);
+    const existing = await db.get('SELECT * FROM work_entries WHERE id = ? AND user_id = ?', [id, req.userId]);
+    if (!existing) throw new HttpError(404, 'Запись не найдена');
+    const date = body.date !== undefined ? requireDate(body.date, 'Дата') : existing.date;
+    const minutes = body.minutes !== undefined ? requireWorkMinutes(body.minutes) : existing.minutes;
+    const note = body.note !== undefined ? optionalString(body.note, 'Комментарий', 200) : existing.note;
+    if (date !== existing.date) {
+      const conflict = await db.get('SELECT id FROM work_entries WHERE user_id = ? AND date = ? AND id <> ?', [req.userId, date, id]);
+      if (conflict) throw new HttpError(409, 'За этот день уже есть запись. Отредактируйте её.');
+    }
+    await db.run('UPDATE work_entries SET date = ?, minutes = ?, note = ? WHERE id = ? AND user_id = ?', [date, minutes, note, id, req.userId]);
+    const hourlyRate = await getWorkRate(req.userId);
+    res.json({ entry: await getWorkEntry(req.userId, id, hourlyRate) });
+  });
+
+  app.delete('/api/work/entries/:id', requireAuth, async (req, res) => {
+    const id = parseId(req.params.id, 'Запись');
+    const existing = await db.get('SELECT id FROM work_entries WHERE id = ? AND user_id = ?', [id, req.userId]);
+    if (!existing) throw new HttpError(404, 'Запись не найдена');
+    await db.run('DELETE FROM work_entries WHERE id = ? AND user_id = ?', [id, req.userId]);
+    res.json({ ok: true });
+  });
+
   // Неизвестные API-маршруты — только JSON 404.
   app.use('/api', (_req, _res, next) => next(new HttpError(404, 'Метод API не найден')));
 

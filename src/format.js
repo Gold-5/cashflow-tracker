@@ -121,6 +121,58 @@ export function formatPercent(value, digits = 0) {
   return `${number.toLocaleString('ru-RU', { maximumFractionDigits: digits, minimumFractionDigits: digits })}%`;
 }
 
+/** Переводит минуты в человекочитаемую длительность: 450 → «7 ч 30 мин», 480 → «8 ч». */
+export function formatDuration(minutes) {
+  const total = Math.max(0, Math.round(Number(minutes) || 0));
+  const hours = Math.floor(total / 60);
+  const rest = total % 60;
+  if (hours === 0) return `${rest} мин`;
+  if (rest === 0) return `${hours} ч`;
+  return `${hours} ч ${rest} мин`;
+}
+
+/** Минуты → значение для поля ввода: 480 → «8», 450 → «7:30». */
+export function durationToInput(minutes) {
+  const total = Math.max(0, Math.round(Number(minutes) || 0));
+  const hours = Math.floor(total / 60);
+  const rest = total % 60;
+  return rest === 0 ? String(hours) : `${hours}:${String(rest).padStart(2, '0')}`;
+}
+
+/** Разбирает «8», «7,5», «7.5» или «7:30» в минуты. Возвращает null при ошибке. */
+export function parseHoursToMinutes(raw) {
+  if (typeof raw !== 'string') return null;
+  const text = raw.trim().replace(/\s+/g, '').replace(',', '.');
+  if (!text) return null;
+  const colonMatch = text.match(/^(\d{1,2}):(\d{1,2})$/);
+  if (colonMatch) {
+    const hours = Number(colonMatch[1]);
+    const mins = Number(colonMatch[2]);
+    if (mins > 59) return null;
+    const total = hours * 60 + mins;
+    return total > 0 && total <= 1440 ? total : null;
+  }
+  if (!/^\d{1,2}(\.\d{1,2})?$/.test(text)) return null;
+  const hours = Number(text);
+  if (!Number.isFinite(hours)) return null;
+  const total = Math.round(hours * 60);
+  return total > 0 && total <= 1440 ? total : null;
+}
+
+/** Оставляет в поле ввода часов только цифры и один разделитель (запятую или двоеточие). */
+export function sanitizeHoursInput(value) {
+  const text = String(value ?? '').replace(/[^\d:.,]/g, '').replace(/\./g, ',');
+  if (text.includes(':')) {
+    const [hoursPart, ...rest] = text.split(':');
+    return `${hoursPart.replace(/[^\d]/g, '').slice(0, 2)}:${rest.join('').replace(/[^\d]/g, '').slice(0, 2)}`;
+  }
+  if (text.includes(',')) {
+    const [hoursPart, ...rest] = text.split(',');
+    return `${hoursPart.replace(/[^\d]/g, '').slice(0, 2)},${rest.join('').replace(/[^\d]/g, '').slice(0, 2)}`;
+  }
+  return text.replace(/[^\d]/g, '').slice(0, 2);
+}
+
 export function pluralize(count, one, few, many) {
   const abs = Math.abs(count) % 100;
   const last = abs % 10;

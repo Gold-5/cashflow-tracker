@@ -98,6 +98,8 @@ describe('Настройки, безопасность и удаление ак�
     })).status, 201);
     const debt = (await client.post('/api/debts', { title: 'Долг', totalAmount: 1_000_000 })).data.debt;
     assert.equal((await client.post(`/api/debts/${debt.id}/payments`, { amount: 250_000 })).status, 201);
+    assert.equal((await client.patch('/api/work/settings', { hourlyRate: 50000 })).status, 200);
+    assert.equal((await client.post('/api/work/entries', { date: localDate(0, 2), minutes: 480 })).status, 201);
 
     const other = makeClient(ctx.baseUrl);
     await register(other, { name: 'Борис', email: 'boris@example.com' });
@@ -119,6 +121,8 @@ describe('Настройки, безопасность и удаление ак�
     assert.equal(await countFor('transactions'), 0);
     assert.equal(await countFor('debts'), 0);
     assert.equal(await countFor('debt_payments'), 0);
+    assert.equal(await countFor('work_entries'), 0);
+    assert.equal(await countFor('work_settings'), 0);
     assert.equal(await countFor('sessions'), 0);
 
     // Данные другого пользователя не затронуты.

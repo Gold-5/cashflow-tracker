@@ -86,6 +86,17 @@ async function waitToast(page, text) {
   return toast;
 }
 
+async function waitLocatorText(page, selector, text, timeout = 8000) {
+  await page.waitForFunction(
+    ({ selector, text: expected }) => {
+      const element = document.querySelector(selector);
+      return Boolean(element) && element.innerText.replace(/[\u00A0\u202F]/g, ' ').includes(expected);
+    },
+    { selector, text },
+    { timeout },
+  );
+}
+
 async function modal(page) {
   const node = page.locator('.modal');
   await node.waitFor({ state: 'visible', timeout: 8000 });
@@ -566,6 +577,132 @@ async function freshUserFlow() {
   await context.close();
 }
 
+async function workFlow() {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, locale: 'ru-RU' });
+  const page = await context.newPage();
+  attachErrorCollectors(page, 'work');
+  const email = `work.${Date.now()}@example.com`;
+
+  await page.goto(`${BASE_URL}/register`);
+  await waitText(page, 'Начните вести финансы');
+  await page.locator('input[name="name"]').fill('Тимур');
+  await page.locator('input[name="email"]').fill(email);
+  await page.locator('input[name="password"]').fill('testpass123');
+  await page.getByRole('button', { name: 'Создать аккаунт' }).click();
+  await page.waitForFunction(() => location.pathname === '/');
+  await waitText(page, 'Операций пока нет');
+
+  const sidebar = page.locator('.sidebar');
+  await sidebar.getByRole('link', { name: 'Работа', exact: true }).click();
+  await waitText(page, 'Укажите ставку за час');
+  await waitText(page, 'Пока нет отработанных дней');
+  await page.waitForTimeout(300);
+  await assertNoOverflow(page, 'work empty desktop');
+  await shot(page, '20-work-empty-desktop.png');
+  console.log('✓ Работа: пустая страница и баннер «Укажите ставку за час»');
+
+  // Указываем ставку 500 ₽/час
+  await page.locator('.work-rate-banner').getByRole('button', { name: 'Указать ставку' }).click();
+  let dialog = await modal(page);
+  assert.equal((await dialog.locator('.modal-title').innerText()).trim(), 'Ставка за час');
+  await dialog.locator('#work-rate').fill('500');
+  assert.match((await dialog.locator('.payment-preview').innerText()).replace(/[\u00A0\u202F]/g, ' '), /4 000,00/);
+  await dialog.locator('.modal-form-footer').getByRole('button', { name: 'Указать ставку' }).click();
+  await closeModal(page);
+  await waitToast(page, 'Ставка сохранена');
+  await page.locator('.work-rate-banner').waitFor({ state: 'hidden' });
+  await waitLocatorText(page, '.work-rate-card', '500');
+  console.log('✓ Работа: ставка за час сохранена');
+
+  // Первый рабочий день — 8 часов
+  await page.locator('.page-head').getByRole('button', { name: 'Добавить день' }).click();
+  dialog = await modal(page);
+  assert.equal((await dialog.locator('.modal-title').innerText()).trim(), 'Новый рабочий день');
+  await dialog.locator('#work-hours').fill('8');
+  assert.match((await dialog.locator('.payment-preview').innerText()).replace(/[\u00A0\u202F]/g, ' '), /4 000,00/);
+  await dialog.locator('input[placeholder="Например, ночная смена"]').fill('Дневная смена');
+  await dialog.locator('.modal-form-footer').getByRole('button', { name: 'Добавить день' }).click();
+  await closeModal(page);
+  await waitToast(page, 'Рабочий день добавлен');
+  await waitLocatorText(page, '.work-earnings-card', '4 000,00');
+  let earningsText = (await page.locator('.work-earnings-card').innerText()).replace(/[\u00A0\u202F]/g, ' ');
+  assert.match(earningsText, /8 ч/);
+  assert.match(earningsText, /1 рабочий день/);
+  await page.locator('.work-entry').filter({ hasText: 'Дневная смена' }).waitFor({ state: 'visible' });
+
+  const today = await page.evaluate(() => {
+    const date = new Date();
+    const pad = (value) => String(value).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  });
+  const firstOfMonth = `${today.slice(0, 8)}01`;
+  const hasSecondDay = firstOfMonth !== today;
+
+  if (hasSecondDay) {
+    // Второй рабочий день — 7:30 (7 ч 30 мин)
+    await page.locator('.page-head').getByRole('button', { name: 'Добавить день' }).click();
+    dialog = await modal(page);
+    await dialog.locator('input[type="date"]').fill(firstOfMonth);
+    await dialog.getByRole('button', { name: '7:30', exact: true }).click();
+    assert.match((await dialog.locator('.payment-preview').innerText()).replace(/[\u00A0\u202F]/g, ' '), /3 750,00/);
+    await dialog.locator('input[placeholder="Например, ночная смена"]').fill('Ночная смена');
+    await dialog.locator('.modal-form-footer').getByRole('button', { name: 'Добавить день' }).click();
+    await closeModal(page);
+    await waitToast(page, 'Рабочий день добавлен');
+    await waitLocatorText(page, '.work-earnings-card', '7 750,00');
+    earningsText = (await page.locator('.work-earnings-card').innerText()).replace(/[\u00A0\u202F]/g, ' ');
+    assert.match(earningsText, /15 ч 30 мин/);
+    assert.match(earningsText, /2 рабочих дня/);
+    assert.equal(await page.locator('.work-entry').count(), 2);
+    await page.locator('.work-chart-card .recharts-bar-rectangle').first().waitFor({ state: 'visible' });
+    await page.waitForTimeout(4500);
+    await assertNoOverflow(page, 'work filled desktop');
+    await shot(page, '21-work-filled-desktop.png', { fullPage: true });
+
+    // Редактируем второй день: 7:30 → 9 часов
+    await page.locator('.work-entry').filter({ hasText: 'Ночная смена' }).getByTitle('Редактировать').click();
+    dialog = await modal(page);
+    assert.equal((await dialog.locator('.modal-title').innerText()).trim(), 'Редактировать рабочий день');
+    assert.equal(await dialog.locator('#work-hours').inputValue(), '7:30');
+    await dialog.locator('#work-hours').fill('9');
+    await dialog.locator('.modal-form-footer').getByRole('button', { name: 'Сохранить изменения' }).click();
+    await closeModal(page);
+    await waitToast(page, 'Запись обновлена');
+    await waitLocatorText(page, '.work-earnings-card', '8 500,00');
+    await waitLocatorText(page, '.work-earnings-card', '17 ч');
+    await page.locator('.work-entry').filter({ hasText: 'Ночная смена' }).filter({ hasText: '9 ч' }).waitFor({ state: 'visible' });
+
+    // Меняем ставку на 600 ₽/час — заработок пересчитывается
+    await page.locator('.work-rate-card').getByRole('button', { name: 'Изменить' }).click();
+    dialog = await modal(page);
+    assert.equal((await dialog.locator('.modal-title').innerText()).trim(), 'Изменить ставку за час');
+    await dialog.locator('#work-rate').fill('600');
+    assert.match((await dialog.locator('.payment-preview').innerText()).replace(/[\u00A0\u202F]/g, ' '), /4 800,00/);
+    await dialog.locator('.modal-form-footer').getByRole('button', { name: 'Сохранить ставку' }).click();
+    await closeModal(page);
+    await waitToast(page, 'Заработок пересчитан');
+    await waitLocatorText(page, '.work-earnings-card', '10 200,00');
+    await waitLocatorText(page, '.work-earnings-card', '17 ч');
+
+    // Удаляем второй день
+    await page.locator('.work-entry').filter({ hasText: 'Ночная смена' }).getByTitle('Удалить').click();
+    dialog = await modal(page);
+    assert.equal((await dialog.locator('.modal-title').innerText()).trim(), 'Удалить рабочий день?');
+    await dialog.locator('.modal-actions').getByRole('button', { name: 'Удалить запись' }).click();
+    await closeModal(page);
+    await waitToast(page, 'Запись удалена');
+    await waitLocatorText(page, '.work-earnings-card', '4 800,00');
+    await waitLocatorText(page, '.work-earnings-card', '1 рабочий день');
+    await page.waitForTimeout(350);
+    assert.equal(await page.locator('.work-entry').count(), 1);
+    console.log('✓ Работа: 2 дня с разными часами, редактирование, пересчёт при смене ставки и удаление');
+  } else {
+    console.log('✓ Работа: ставка и первый рабочий день (второй день пропущен — сегодня 1-е число)');
+  }
+
+  await context.close();
+}
+
 async function mobileFlow() {
   const context = await browser.newContext({
     viewport: { width: 390, height: 844 },
@@ -641,6 +778,12 @@ async function mobileFlow() {
   await assertNoOverflow(page, 'analytics mobile');
   await shot(page, '18-analytics-mobile.png', { fullPage: true });
 
+  await bottomNav.getByRole('link', { name: 'Работа', exact: true }).click();
+  await waitText(page, 'Укажите ставку за час');
+  await page.waitForTimeout(350);
+  await assertNoOverflow(page, 'work mobile');
+  await shot(page, '23-work-mobile.png', { fullPage: true });
+
   await page.locator('.mobile-header').getByRole('link', { name: 'Настройки профиля' }).click();
   await waitText(page, 'Профиль и валюта');
   await page.waitForTimeout(300);
@@ -656,6 +799,7 @@ try {
   browser = await chromium.launch({ executablePath: findChrome(), headless: true });
   await desktopDemoFlow();
   await freshUserFlow();
+  await workFlow();
   await mobileFlow();
   if (browserErrors.length > 0) {
     throw new Error(`Ошибки в браузере:\n${browserErrors.join('\n')}`);
